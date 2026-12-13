@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wild Voice: Safari Challenge</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: linear-gradient(135deg, #f6d365 0%, #fda085 50%, #f5af19 100%);
+    min-height: 100vh;
+    padding: 20px;
+    color: #3a2a1a;
+  }
+  .container {
+    max-width: 950px;
+    margin: 0 auto;
+    background: #fff8e7;
+    border-radius: 20px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    overflow: hidden;
+    border: 4px solid #8b5a2b;
+  }
+  header {
+    background: linear-gradient(90deg, #8b5a2b, #c98a4b);
+    color: #fff8e7;
+    padding: 25px;
+    text-align: center;
+  }
+  header h1 { font-size: 2.2em; margin-bottom: 5px; }
+  header p { opacity: 0.9; font-style: italic; }
+  .screen { padding: 30px; display: none; }
+  .screen.active { display: block; animation: fadeIn 0.5s; }
+  @keyframes fadeIn { from {opacity:0; transform:translateY(10px);} to {opacity:1; transform:translateY(0);} }
+  h2 { color: #8b5a2b; margin-bottom: 15px; }
+  label { display: block; margin: 12px 0 5px; font-weight: bold; }
+  input, select {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid #c98a4b;
+    border-radius: 10px;
+    font-size: 1em;
+    background: #fff;
+  }
+  input:focus, select:focus { outline: none; border-color: #8b5a2b; }
+  button {
+    background: linear-gradient(135deg, #f5af19, #fda085);
+    color: #3a2a1a;
+    border: none;
+    padding: 14px 25px;
+    border-radius: 12px;
+    font-size: 1.05em;
+    font-weight: bold;
+    cursor: pointer;
+    margin: 8px 5px 8px 0;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+  }
+  button:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0,0,0,0.25); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-record { background: linear-gradient(135deg, #e74c3c, #c0392b); color: white; }
+  .btn-record.recording { animation: pulseRecord 1s infinite; }
+  @keyframes pulseRecord { 0%,100% {box-shadow: 0 0 0 0 rgba(231,76,60,0.7);} 50% {box-shadow: 0 0 0 15px rgba(231,76,60,0);} }
+  .btn-stop { background: linear-gradient(135deg, #2c3e50, #34495e); color: white; }
+  .btn-send { background: linear-gradient(135deg, #27ae60, #229954); color: white; }
+  .btn-hint { background: linear-gradient(135deg, #f1c40f, #f39c12); }
+  .leo {
+    background: #fff3d6;
+    border: 3px dashed #c98a4b;
+    border-radius: 15px;
+    padding: 20px;
+    margin: 20px 0;
+    position: relative;
+  }
+  .leo::before {
+    content: "🦁";
+    font-size: 2.5em;
+    position: absolute;
+    top: -20px;
+    left: 20px;
+    background: #fff8e7;
+    padding: 0 10px;
+    border-radius: 50%;
+  }
+  .leo .name { font-weight: bold; color: #8b5a2b; margin-bottom: 5px; padding-left: 50px; }
+  .leo .speech { padding-left: 50px; font-size: 1.05em; line-height: 1.5; }
+  .card {
+    background: linear-gradient(135deg, #fff, #fff3d6);
+    border: 3px solid #8b5a2b;
+    border-radius: 15px;
+    padding: 25px;
+    margin: 20px 0;
+    text-align: center;
+    box-shadow: 0 5px 15px rgba(139,90,43,0.2);
+  }
+  .card .task-type {
+    display: inline-block;
+    background: #8b5a2b;
+    color: white;
+    padding: 5px 15px;
+    border-radius: 20px;
+    font-size: 0.85em;
+    margin-bottom: 15px;
+  }
+  .card .task-text {
+    font-size: 1.4em;
+    font-weight: bold;
+    color: #3a2a1a;
+    margin: 15px 0;
+    min-height: 60px;
+  }
+  .hint {
+    background: #fffbe6;
+    border-left: 4px solid #f1c40f;
+    padding: 10px 15px;
+    margin: 10px 0;
+    display: none;
+    text-align: left;
+  }
+  .hint.show { display: block; }
+  .timer-container {
+    text-align: center;
+    margin: 15px 0;
+  }
+  .timer {
+    font-size: 2.5em;
+    font-weight: bold;
+    color: #e74c3c;
+    display: inline-block;
+  }
+  .timer-bar {
+    width: 100%;
+    height: 10px;
+    background: #ecf0f1;
+    border-radius: 5px;
+    overflow: hidden;
+    margin-top: 10px;
+  }
+  .timer-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #27ae60, #f1c40f, #e74c3c);
+    transition: width 1s linear;
+  }
+  .progress {
+    display: flex;
+    justify-content: space-between;
+    margin: 20px 0;
+    padding: 15px;
+    background: #fff3d6;
+    border-radius: 10px;
+  }
+  .stop {
+    flex: 1;
+    text-align: center;
+    font-size: 1.5em;
+    opacity: 0.3;
+    transition: all 0.3s;
+  }
+  .stop.done { opacity: 1; transform: scale(1.2); }
+  .stop.current { opacity: 1; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100% {transform:scale(1);} 50% {transform:scale(1.15);} }
+  .audio-controls { margin: 15px 0; text-align: center; }
+  .audio-controls audio, .audio-controls video { width: 100%; max-width: 500px; margin: 10px 0; border-radius: 10px; }
+  .status {
+    padding: 12px;
+    border-radius: 8px;
+    margin: 10px 0;
+    text-align: center;
+    font-weight: bold;
+  }
+  .status.recording { background: #fadbd8; color: #c0392b; }
+  .status.success { background: #d5f5e3; color: #229954; }
+  .status.error { background: #fadbd8; color: #c0392b; }
+  .status.info { background: #d6eaf8; color: #2874a6; }
+  .levels { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 15px 0; }
+  .level-btn { flex: 1; min-width: 180px; padding: 20px; }
+  .level-btn .emoji { font-size: 2em; display: block; margin-bottom: 5px; }
+  .mode-selector {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin: 20px 0;
+  }
+  .mode-btn {
+    padding: 15px 30px;
+    font-size: 1.1em;
+  }
+  .mode-btn.active {
+    background: linear-gradient(135deg, #27ae60, #229954);
+    color: white;
+  }
+  .score-display {
+    background: linear-gradient(135deg, #f1c40f, #f39c12);
+    color: white;
+    padding: 15px;
+    border-radius: 10px;
+    text-align: center;
+    font-size: 1.3em;
+    font-weight: bold;
+    margin: 15px 0;
+  }
+  .achievement {
+    display: inline-block;
+    background: #fff3d6;
+    border: 2px solid #f1c40f;
+    border-radius: 10px;
+    padding: 10px 15px;
+    margin: 5px;
+    font-size: 0.9em;
+  }
+  footer { text-align: center; padding: 15px; background: #8b5a2b; color: #fff8e7; font-size: 0.9em; }
+  .help-btn {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #8b5a2b;
+    color: white;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    font-size: 1.5em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    z-index: 1000;
+  }
+  .help-modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.7);
+    z-index: 2000;
+    align-items: center;
+    justify-content: center;
+  }
+  .help-modal.show { display: flex; }
+  .help-content {
+    background: #fff8e7;
+    padding: 30px;
+    border-radius: 15px;
+    max-width: 600px;
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+  .help-content h3 { color: #8b5a2b; margin-bottom: 15px; }
+  .help-content ul { margin-left: 20px; line-height: 1.8; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🦁 Wild Voice: Safari Challenge</h1>
+    <p>Английский язык · 6 класс · Animals & Nature</p>
+  </header>
+
+  <!-- ЭКРАН 1: Регистрация -->
+  <div id="screen-register" class="screen active">
+    <h2>🎒 Регистрация исследователя</h2>
+    <div class="leo">
+      <div class="name">Leo the Lion:</div>
+      <div class="speech">Welcome, young explorer! Tell me your name before our safari begins.</div>
+    </div>
+    <label>Фамилия / Surname *</label>
+    <input type="text" id="lastName" placeholder="Иванов" required>
+    <label>Имя / Name *</label>
+    <input type="text" id="firstName" placeholder="Пётр" required>
+    <label>Класс / Class *</label>
+    <input type="text" id="className" placeholder="6А" required>
+    <div id="regStatus"></div>
+    <button onclick="register()">🚀 Начать сафари!</button>
+  </div>
+
+  <!-- ЭКРАН 2: Выбор уровня и режима -->
+  <div id="screen-level" class="screen">
+    <h2>🏆 Выбери уровень сложности</h2>
+    <div class="leo">
+      <div class="name">Leo the Lion:</div>
+      <div class="speech">Choose your path and recording mode, brave explorer!</div>
+    </div>
+    <div class="levels">
+      <button class="level-btn" onclick="selectLevel('cub')">
+        <span class="emoji">🐯</span><b>Cub</b><br>Лёгкий · слова
+      </button>
+      <button class="level-btn" onclick="selectLevel('explorer')">
+        <span class="emoji">🦒</span><b>Explorer</b><br>Средний · фразы
+      </button>
+      <button class="level-btn" onclick="selectLevel('ranger')">
+        <span class="emoji">🦁</span><b>Ranger</b><br>Сложный · пересказ
+      </button>
+    </div>
+    <h3 style="text-align:center; margin-top:20px;">🎙️ Режим записи</h3>
+    <div class="mode-selector">
+      <button class="mode-btn active" id="modeAudio" onclick="selectMode('audio')">🎙️ Аудио</button>
+      <button class="mode-btn" id="modeVideo" onclick="selectMode('video')">🎥 Видео</button>
+    </div>
+  </div>
+
+  <!-- ЭКРАН 3: Игровой процесс -->
+  <div id="screen-game" class="screen">
+    <div class="score-display">⭐ Очки: <span id="scoreValue">0</span></div>
+    <div class="progress" id="progressBar"></div>
+    <div class="timer-container">
+      <div class="timer" id="timer">⏱️ 15</div>
+      <div class="timer-bar"><div class="timer-bar-fill" id="timerBarFill" style="width: 100%"></div></div>
+    </div>
+    <div class="card">
+      <span class="task-type" id="taskType">ЗАДАНИЕ</span>
+      <div class="task-text" id="taskText">—</div>
+      <button class="btn-hint" onclick="toggleHint()">💡 Подсказка</button>
+      <div class="hint" id="hintBox"></div>
+    </div>
+    <div class="leo">
+      <div class="name">Leo the Lion:</div>
+      <div class="speech" id="leoSpeech">Press Record and say your answer loudly!</div>
+    </div>
+    <div class="audio-controls">
+      <button class="btn-record" id="btnRecord" onclick="startRecording()">⏺️ Записать ответ</button>
+      <button class="btn-stop" id="btnStop" onclick="stopRecording()" disabled>⏹️ Стоп</button>
+      <button id="btnPlay" onclick="playRecording()" disabled>▶️ Прослушать</button>
+      <button id="btnRewrite" onclick="rewriteRecording()" disabled>🔄 Переписать</button>
+      <button class="btn-send" id="btnSend" onclick="sendRecording()" disabled>📤 Отправить Leo</button>
+      <div id="mediaPlayer"></div>
+    </div>
+    <div class="status" id="gameStatus"></div>
+  </div>
+
+  <!-- ЭКРАН 4: Финал -->
+  <div id="screen-final" class="screen">
+    <h2>🎉 Сафари завершено!</h2>
+    <div class="leo">
+      <div class="name">Leo the Lion:</div>
+      <div class="speech" id="finalSpeech">Well done, explorer! Your voice has been sent to the camp.</div>
+    </div>
+    <div style="text-align:center; font-size:3em; margin:20px;">🏆🦁🌍</div>
+    <div id="finalStats" style="text-align:center; font-size:1.1em; margin:15px 0;"></div>
+    <div id="achievements" style="text-align:center; margin:20px 0;"></div>
+    <div style="text-align:center;">
+      <button onclick="location.reload()">🔄 Играть снова</button>
+    </div>
+  </div>
+
+  <footer>Wild Voice: Safari Challenge · © 2026 · English Safari Edition</footer>
+</div>
+
+<!-- Кнопка справки -->
+<div class="help-btn" onclick="toggleHelp()">❓</div>
+
+<!-- Модальное окно справки -->
+<div class="help-modal" id="helpModal">
+  <div class="help-content">
+    <h3>📖 Как играть</h3>
+    <ul>
+      <li><b>Регистрация:</b> Введите фамилию, имя и класс</li>
+      <li><b>Уровень:</b> Выберите сложность (Cub/Explorer/Ranger)</li>
+      <li><b>Режим:</b> Аудио или видео</li>
+      <li><b>Задание:</b> Прочитайте текст вслух</li>
+      <li><b>Подсказка:</b> Нажмите 💡 для транскрипции</li>
+      <li><b>Запись:</b> Нажмите ⏺️ и говорите чётко</li>
+      <li><b>Проверка:</b> Прослушайте ▶️ или перепишите 🔄</li>
+      <li><b>Отправка:</b> Нажмите 📤 для отправки учителю</li>
+    </ul>
+    <h3>🏆 Очки и достижения</h3>
+    <ul>
+      <li>Каждое задание = 10 очков</li>
+      <li>Быстрый ответ (< 5 сек) = +5 бонус</li>
+      <li>Без подсказок = +3 бонус</li>
+      <li>Все задания выполнены = достижение 🏅</li>
+    </ul>
+    <button onclick="toggleHelp()" style="margin-top:20px;">Закрыть</button>
+  </div>
+</div>
+
+<script>
+// ==================== БАЗА ЗАДАНИЙ (расширенная) ====================
+const TASKS = {
+  cub: [
+    { type: "🔤 Произнеси слово", text: "Elephant", hint: "[ˈel.ɪ.fənt] — Слон", translation: "Слон" },
+    { type: "🔤 Произнеси слово", text: "Giraffe", hint: "[dʒɪˈrɑːf] — Жираф", translation: "Жираф" },
+    { type: "🔤 Произнеси слово", text: "Butterfly", hint: "[ˈbʌt.ə.flaɪ] — Бабочка", translation: "Бабочка" },
+    { type: "🔤 Произнеси слово", text: "Kangaroo", hint: "[ˌkæŋ.ɡəˈruː] — Кенгуру", translation: "Кенгуру" },
+    { type: "🔤 Произнеси слово", text: "Crocodile", hint: "[ˈkrɒk.ə.daɪl] — Крокодил", translation: "Крокодил" },
+    { type: "🔤 Произнеси слово", text: "Zebra", hint: "[ˈze.brə] — Зебра", translation: "Зебра" },
+    { type: "🔤 Произнеси слово", text: "Monkey", hint: "[ˈmʌŋ.ki] — Обезьяна", translation: "Обезьяна" },
+    { type: "🔤 Произнеси слово", text: "Parrot", hint: "[ˈpær.ət] — Попугай", translation: "Попугай" },
+    { type: "🔤 Произнеси слово", text: "Turtle", hint: "[ˈtɜː.tl̩] — Черепаха", translation: "Черепаха" },
+    { type: "🔤 Произнеси слово", text: "Penguin", hint: "[ˈpeŋ.ɡwɪn] — Пингвин", translation: "Пингвин" },
+    { type: "🔤 Произнеси слово", text: "Dolphin", hint: "[ˈdɒl.fɪn] — Дельфин", translation: "Дельфин" },
+    { type: "🔤 Произнеси слово", text: "Tiger", hint: "[ˈtaɪ.ɡər] — Тигр", translation: "Тигр" },
+    { type: "🔤 Произнеси слово", text: "Lion", hint: "[ˈlaɪ.ən] — Лев", translation: "Лев" },
+    { type: "🔤 Произнеси слово", text: "Bear", hint: "[beər] — Медведь", translation: "Медведь" },
+    { type: "🔤 Произнеси слово", text: "Wolf", hint: "[wʊlf] — Волк", translation: "Волк" },
+    { type: "🔤 Произнеси слово", text: "Fox", hint: "[fɒks] — Лиса", translation: "Лиса" },
+    { type: "🔤 Произнеси слово", text: "Rabbit", hint: "[ˈræb.ɪt] — Кролик", translation: "Кролик" },
+    { type: "🔤 Произнеси слово", text: "Horse", hint: "[hɔːs] — Лошадь", translation: "Лошадь" },
+    { type: "🔤 Произнеси слово", text: "Cow", hint: "[kaʊ] — Корова", translation: "Корова" },
+    { type: "🔤 Произнеси слово", text: "Sheep", hint: "[ʃiːp] — Овца", translation: "Овца" }
+  ],
+  explorer: [
+    { type: "💬 Прочитай фразу", text: "The lion is the king of the jungle.", hint: "Лев — царь джунглей.", translation: "Лев — царь джунглей." },
+    { type: "💬 Прочитай фразу", text: "Elephants live in large herds.", hint: "Слоны живут большими стадами.", translation: "Слоны живут большими стадами." },
+    { type: "💬 Прочитай фразу", text: "A giraffe has a very long neck.", hint: "У жирафа очень длинная шея.", translation: "У жирафа очень длинная шея." },
+    { type: "💬 Прочитай фразу", text: "Butterflies drink nectar from flowers.", hint: "Бабочки пьют нектар из цветов.", translation: "Бабочки пьют нектар из цветов." },
+    { type: "💬 Прочитай фразу", text: "We must protect wild animals.", hint: "Мы должны защищать диких животных.", translation: "Мы должны защищать диких животных." },
+    { type: "💬 Прочитай фразу", text: "The zebra has black and white stripes.", hint: "У зебры чёрно-белые полосы.", translation: "У зебры чёрно-белые полосы." },
+    { type: "💬 Прочитай фразу", text: "Monkeys love to eat bananas.", hint: "Обезьяны любят есть бананы.", translation: "Обезьяны любят есть бананы." },
+    { type: "💬 Прочитай фразу", text: "Parrots can模仿 human speech.", hint: "Попугаи могут имитировать человеческую речь.", translation: "Попугаи могут имитировать человеческую речь." },
+    { type: "💬 Прочитай фразу", text: "Turtles can live for many years.", hint: "Черепахи могут жить много лет.", translation: "Черепахи могут жить много лет." },
+    { type: "💬 Прочитай фразу", text: "Penguins swim very well but cannot fly.", hint: "Пингвины очень хорошо плавают, но не умеют летать.", translation: "Пингвины очень хорошо плавают, но не умеют летать." },
+    { type: "💬 Прочитай фразу", text: "Dolphins are very intelligent animals.", hint: "Дельфины — очень умные животные.", translation: "Дельфины — очень умные животные." },
+    { type: "💬 Прочитай фразу", text: "Tigers are the largest cats in the world.", hint: "Тигры — самые крупные кошки в мире.", translation: "Тигры — самые крупные кошки в мире." },
+    { type: "💬 Прочитай фразу", text: "Bears hibernate during the winter.", hint: "Медведи впадают в спячку зимой.", translation: "Медведи впадают в спячку зимой." },
+    { type: "💬 Прочитай фразу", text: "Wolves live and hunt in packs.", hint: "Волки живут и охотятся стаями.", translation: "Волки живут и охотятся стаями." },
+    { type: "💬 Прочитай фразу", text: "Foxes are known for their cunning.", hint: "Лисы известны своей хитростью.", translation: "Лисы известны своей хитростью." },
+    { type: "💬 Прочитай фразу", text: "Rabbits have very long ears.", hint: "У кроликов очень длинные уши.", translation: "У кроликов очень длинные уши." },
+    { type: "💬 Прочитай фразу", text: "Horses can run very fast.", hint: "Лошади могут бегать очень быстро.", translation: "Лошади могут бегать очень быстро." },
+    { type: "💬 Прочитай фразу", text: "Cows give us milk and meat.", hint: "Коровы дают нам молоко и мясо.", translation: "Коровы дают нам молоко и мясо." },
+    { type: "💬 Прочитай фразу", text: "Sheep provide wool for clothing.", hint: "Овцы дают шерсть для одежды.", translation: "Овцы дают шерсть для одежды." },
+    { type: "💬 Прочитай фразу", text: "Nature is beautiful and we must protect it.", hint: "Природа красива, и мы должны её защищать.", translation: "Природа красива, и мы должны её защищать." }
+  ],
+  ranger: [
+    { type: "📖 Перескажи", text: "Tell about elephants: where they live, what they eat, how they behave.", hint: "Используй: Elephants live in... They eat... They are... because...", translation: "Расскажи о слонах: где живут, что едят, как себя ведут." },
+    { type: "📖 Перескажи", text: "Describe the African savanna: animals, plants, weather.", hint: "The savanna is... There are... The weather is... I like it because...", translation: "Опиши африканскую саванну: животные, растения, погода." },
+    { type: "📖 Перескажи", text: "Why are wild animals important for nature?", hint: "Wild animals are important because... They help... If they disappear...", translation: "Почему дикие животные важны для природы?" },
+    { type: "📖 Перескажи", text: "Tell about your favourite animal: appearance, habits, why you like it.", hint: "My favourite animal is... It has... It eats... I like it because...", translation: "Расскажи о любимом животном: внешний вид, привычки, почему нравится." },
+    { type: "📖 Перескажи", text: "What should people do to protect nature?", hint: "People should... We must not... It is important to... For example...", translation: "Что люди должны делать, чтобы защищать природу?" },
+    { type: "📖 Перескажи", text: "Describe a day in the life of a lion.", hint: "In the morning... During the day... At night... The lion...", translation: "Опиши день из жизни льва." },
+    { type: "📖 Перескажи", text: "Tell about an endangered animal and why it is in danger.", hint: "This animal is... It is endangered because... We can help by...", translation: "Расскажи о вымирающем животном и почему оно в опасности." },
+    { type: "📖 Перескажи", text: "Compare two different animals (e.g., lion and tiger).", hint: "The lion is... The tiger is... They are similar because... They are different because...", translation: "Сравни двух разных животных (например, льва и тигра)." },
+    { type: "📖 Перескажи", text: "Describe the food chain in the wild.", hint: "Plants are... Herbivores eat... Carnivores eat... This is called...", translation: "Опиши пищевую цепь в дикой природе." },
+    { type: "📖 Перескажи", text: "Tell about a zoo: pros and cons.", hint: "Zoos are good because... But zoos are bad because... I think...", translation: "Расскажи о зоопарке: плюсы и минусы." },
+    { type: "📖 Перескажи", text: "Describe the ocean and its animals.", hint: "The ocean is... There are many animals like... They live in... The ocean is important because...", translation: "Опиши океан и его животных." },
+    { type: "📖 Перескажи", text: "Tell about migration of birds or animals.", hint: "Migration is... Animals migrate because... They travel to... This helps them...", translation: "Расскажи о миграции птиц или животных." },
+    { type: "📖 Перескажи", text: "Describe a pet and a wild animal. How are they different?", hint: "A pet is... A wild animal is... The difference is... Pets need... Wild animals need...", translation: "Опиши домашнее и дикое животное. Чем они отличаются?" },
+    { type: "📖 Перескажи", text: "Tell about a safari experience (real or imaginary).", hint: "I went on a safari... I saw... It was exciting because... I felt...", translation: "Расскажи о сафари (реальном или воображаемом)." },
+    { type: "📖 Перескажи", text: "Why is biodiversity important?", hint: "Biodiversity means... It is important because... If we lose it... We should...", translation: "Почему важно биоразнообразие?" },
+    { type: "📖 Перескажи", text: "Describe the rainforest and its animals.", hint: "The rainforest is... It has many animals like... The weather is... The rainforest is important because...", translation: "Опиши тропический лес и его животных." },
+    { type: "📖 Перескажи", text: "Tell about animal adaptation to environment.", hint: "Animals adapt to... For example... This helps them... Another example is...", translation: "Расскажи о приспособлении животных к среде обитания." },
+    { type: "📖 Перескажи", text: "Describe the Arctic and its animals.", hint: "The Arctic is... Animals there include... They survive by... The Arctic is changing because...", translation: "Опиши Арктику и её животных." },
+    { type: "📖 Перескажи", text: "Tell about animal communication.", hint: "Animals communicate by... For example... They use... This helps them...", translation: "Расскажи о коммуникации животных." },
+    { type: "📖 Перескажи", text: "What would you do if you met a wild animal?", hint: "If I met... I would... Because... It is important to... We should never...", translation: "Что бы ты сделал, если бы встретил дикое животное?" }
+  ]
+};
+
+// ==================== СОСТОЯНИЕ ====================
+let player = { lastName: '', firstName: '', className: '' };
+let currentLevel = null;
+let recordingMode = 'audio'; // 'audio' или 'video'
+let currentTaskIndex = 0;
+let totalTasks = 5;
+let taskQueue = [];
+let timerInterval = null;
+let timeLeft = 15;
+let mediaRecorder = null;
+let mediaChunks = [];
+let recordedBlob = null;
+let mediaURL = null;
+let score = 0;
+let hintUsed = false;
+let taskStartTime = 0;
+let achievements = [];
+
+// ==================== РЕГИСТРАЦИЯ ====================
+function register() {
+  const ln = document.getElementById('lastName').value.trim();
+  const fn = document.getElementById('firstName').value.trim();
+  const cn = document.getElementById('className').value.trim();
+  const status = document.getElementById('regStatus');
+  
+  if (!ln || !fn || !cn) {
+    status.className = 'status error';
+    status.textContent = '⚠️ Заполни все поля!';
+    return;
+  }
+  
+  if (ln.length < 2 || fn.length < 2) {
+    status.className = 'status error';
+    status.textContent = '⚠️ Имя и фамилия должны быть не короче 2 букв!';
+    return;
+  }
+  
+  player = { lastName: ln, firstName: fn, className: cn };
+  showScreen('screen-level');
+}
+
+// ==================== НАВИГАЦИЯ ====================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ==================== ВЫБОР УРОВНЯ И РЕЖИМА ====================
+function selectLevel(level) {
+  currentLevel = level;
+}
+
+function selectMode(mode) {
+  recordingMode = mode;
+  document.getElementById('modeAudio').classList.toggle('active', mode === 'audio');
+  document.getElementById('modeVideo').classList.toggle('active', mode === 'video');
+}
+
+function startGame() {
+  if (!currentLevel) {
+    alert('Выбери уровень сложности!');
+    return;
+  }
+  taskQueue = shuffle([...TASKS[currentLevel]]).slice(0, totalTasks);
+  currentTaskIndex = 0;
+  score = 0;
+  achievements = [];
+  updateScore();
+  renderProgress();
+  loadTask();
+  showScreen('screen-game');
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function renderProgress() {
+  const bar = document.getElementById('progressBar');
+  const stops = ['🌴', '🦓', '🐘', '🦒', '🏕️'];
+  bar.innerHTML = stops.map((s, i) => {
+    let cls = 'stop';
+    if (i < currentTaskIndex) cls += ' done';
+    else if (i === currentTaskIndex) cls += ' current';
+    return `<div class="${cls}">${s}</div>`;
+  }).join('');
+}
+
+// ==================== ЗАДАНИЕ ====================
+function loadTask() {
+  const task = taskQueue[currentTaskIndex];
+  document.getElementById('taskType').textContent = task.type;
+  document.getElementById('taskText').textContent = task.text;
+  document.getElementById('hintBox').innerHTML = `<b>🔊 Транскрипция/перевод:</b> ${task.hint}<br><b>🇷🇺 Перевод:</b> ${task.translation}`;
+  document.getElementById('hintBox').classList.remove('show');
+  document.getElementById('leoSpeech').textContent = `Task ${currentTaskIndex + 1} of ${totalTasks}. Listen carefully and speak clearly!`;
+  resetMediaUI();
+  hintUsed = false;
+  taskStartTime = Date.now();
+  startTimer();
+}
+
+function toggleHint() {
+  const hintBox = document.getElementById('hintBox');
+  hintBox.classList.toggle('show');
+  if (hintBox.classList.contains('show')) {
+    hintUsed = true;
+  }
+}
+
+// ==================== ТАЙМЕР ====================
+function startTimer() {
+  clearInterval(timerInterval);
+  timeLeft = 15;
+  const t = document.getElementById('timer');
+  const bar = document.getElementById('timerBarFill');
+  t.textContent = `⏱️ ${timeLeft}`;
+  t.style.color = '#e74c3c';
+  bar.style.width = '100%';
+  
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    t.textContent = `⏱️ ${timeLeft}`;
+    bar.style.width = `${(timeLeft / 15) * 100}%`;
+    
+    if (timeLeft <= 5) {
+      t.style.color = '#c0392b';
+      t.style.animation = 'pulse 0.5s infinite';
+    }
+    
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      t.textContent = '⏱️ Время! Записывай!';
+      t.style.animation = 'none';
+    }
+  }, 1000);
+}
+
+// ==================== ЗАПИСЬ МЕДИА ====================
+async function startRecording() {
+  const status = document.getElementById('gameStatus');
+  try {
+    const constraints = recordingMode === 'video' 
+      ? { video: true, audio: true } 
+      : { audio: true };
+    
+    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+    mediaChunks = [];
+    
+    let mimeType;
+    if (recordingMode === 'video') {
+      mimeType = MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : 'video/mp4';
+    } else {
+      mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/ogg';
+    }
+    
+    mediaRecorder = new MediaRecorder(stream, { mimeType: mimeType });
+    
+    mediaRecorder.ondataavailable = e => { 
+      if (e.data.size > 0) mediaChunks.push(e.data); 
+    };
+    
+    mediaRecorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      recordedBlob = new Blob(mediaChunks, { type: mimeType });
+      
+      if (mediaURL) URL.revokeObjectURL(mediaURL);
+      mediaURL = URL.createObjectURL(recordedBlob);
+      
+      const playerDiv = document.getElementById('mediaPlayer');
+      if (recordingMode === 'video') {
+        playerDiv.innerHTML = `<video controls src="${mediaURL}" style="width:100%; max-width:500px; border-radius:10px;"></video>`;
+      } else {
+        playerDiv.innerHTML = `<audio controls src="${mediaURL}"></audio>`;
+      }
+      
+      document.getElementById('btnPlay').disabled = false;
+      document.getElementById('btnRewrite').disabled = false;
+      document.getElementById('btnSend').disabled = false;
+      
+      status.className = 'status info';
+      status.textContent = '✅ Запись готова. Прослушай/просмотри и отправь!';
+    };
+    
+    mediaRecorder.start();
+    
+    const btnRecord = document.getElementById('btnRecord');
+    btnRecord.disabled = true;
+    btnRecord.classList.add('recording');
+    document.getElementById('btnStop').disabled = false;
+    
+    status.className = 'status recording';
+    status.textContent = recordingMode === 'video' ? '🔴 Идёт видеозапись... Говори чётко!' : '🔴 Идёт аудиозапись... Говори чётко!';
+    
+  } catch (err) {
+    status.className = 'status error';
+    status.textContent = '❌ Нет доступа к ' + (recordingMode === 'video' ? 'камере/микрофону' : 'микрофону') + ': ' + err.message;
+  }
+}
+
+function stopRecording() {
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+    mediaRecorder.stop();
+  }
+  const btnRecord = document.getElementById('btnRecord');
+  btnRecord.disabled = false;
+  btnRecord.classList.remove('recording');
+  document.getElementById('btnStop').disabled = true;
+}
+
+function playRecording() {
+  const media = document.querySelector('#mediaPlayer ' + (recordingMode === 'video' ? 'video' : 'audio'));
+  if (media) media.play();
+}
+
+function rewriteRecording() {
+  resetMediaUI();
+  document.getElementById('gameStatus').textContent = '🔄 Запиши ответ заново.';
+  document.getElementById('gameStatus').className = 'status info';
+}
+
+function resetMediaUI() {
+  recordedBlob = null;
+  if (mediaURL) URL.revokeObjectURL(mediaURL);
+  mediaURL = null;
+  document.getElementById('mediaPlayer').innerHTML = '';
+  document.getElementById('btnPlay').disabled = true;
+  document.getElementById('btnRewrite').disabled = true;
+  document.getElementById('btnSend').disabled = true;
+  document.getElementById('gameStatus').textContent = '';
+  document.getElementById('gameStatus').className = 'status';
+}
+
+// ==================== ОТПРАВКА НА GOOGLE ДИСК ====================
+async function sendRecording() {
+  const status = document.getElementById('gameStatus');
+  if (!recordedBlob) return;
+  
+  status.className = 'status info';
+  status.textContent = '📤 Отправляю Leo...';
+  document.getElementById('btnSend').disabled = true;
+  
+  // ⚠️ ВСТАВЬТЕ СЮДА URL ВАШЕГО ВЕБ-ПРИЛОЖЕНИЯ GOOGLE APPS SCRIPT
+  const SCRIPT_URL = "https://script.google.com/macros/s/ВАШ_ID_ВЫПОЛНЕНИЯ/exec";
+  
+  try {
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const base64 = reader.result.split(',')[1];
+      const fileName = buildFileName();
+      
+      const payload = {
+        fileName: fileName,
+        mimeType: recordedBlob.type,
+        data: base64,
+        player: player,
+        level: currentLevel,
+        taskNumber: currentTaskIndex + 1,
+        taskText: taskQueue[currentTaskIndex].text,
+        mode: recordingMode,
+        timeSpent: Math.round((Date.now() - taskStartTime) / 1000),
+        hintUsed: hintUsed,
+        score: score
+      };
+      
+      try {
+        const resp = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        
+        // Подсчёт очков
+        let taskScore = 10;
+        const timeSpent = payload.timeSpent;
+        if (timeSpent <= 5) taskScore += 5; // Бонус за скорость
+        if (!hintUsed) taskScore += 3; // Бонус за самостоятельность
+        
+        score += taskScore;
+        updateScore();
+        
+        status.className = 'status success';
+        status.textContent = `✅ Ответ отправлен! +${taskScore} очков! Leo услышал тебя!`;
+        
+        setTimeout(nextTask, 2000);
+      } catch (e) {
+        status.className = 'status error';
+        status.textContent = '❌ Ошибка отправки: ' + e.message;
+        document.getElementById('btnSend').disabled = false;
+      }
+    };
+    reader.readAsDataURL(recordedBlob);
+  } catch (e) {
+    status.className = 'status error';
+    status.textContent = '❌ ' + e.message;
+    document.getElementById('btnSend').disabled = false;
+  }
+}
+
+function buildFileName() {
+  const d = new Date();
+  const stamp = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
+  const ext = recordedBlob.type.includes('webm') ? 'webm' : (recordedBlob.type.includes('mp4') ? 'mp4' : 'ogg');
+  return `${player.className}_${player.lastName}_${player.firstName}_Task${currentTaskIndex+1}_${currentLevel}_${recordingMode}_${stamp}.${ext}`;
+}
+
+function updateScore() {
+  document.getElementById('scoreValue').textContent = score;
+}
+
+function nextTask() {
+  currentTaskIndex++;
+  if (currentTaskIndex >= totalTasks) {
+    finishGame();
+  } else {
+    renderProgress();
+    loadTask();
+  }
+}
+
+function finishGame() {
+  // Проверка достижений
+  if (score >= 50) achievements.push('🏅 Мастер сафари (50+ очков)');
+  if (score >= 70) achievements.push('👑 Король джунглей (70+ очков)');
+  if (!hintUsed) achievements.push('🧠 Самостоятельный исследователь');
+  achievements.push('✅ Все задания выполнены');
+  
+  document.getElementById('finalStats').innerHTML =
+    `<b>Игрок:</b> ${player.lastName} ${player.firstName}, ${player.className}<br>
+     <b>Уровень:</b> ${currentLevel}<br>
+     <b>Режим:</b> ${recordingMode === 'audio' ? '🎙️ Аудио' : '🎥 Видео'}<br>
+     <b>Выполнено заданий:</b> ${totalTasks} из ${totalTasks}<br>
+     <b>Итого очков:</b> ⭐ ${score}`;
+  
+  const achievementsDiv = document.getElementById('achievements');
+  if (achievements.length > 0) {
+    achievementsDiv.innerHTML = '<h3 style="color:#8b5a2b;">🏆 Достижения</h3>' + 
+      achievements.map(a => `<div class="achievement">${a}</div>`).join('');
+  }
+  
+  showScreen('screen-final');
+}
+
+// ==================== СПРАВКА ====================
+function toggleHelp() {
+  document.getElementById('helpModal').classList.toggle('show');
+}
+
+// ==================== АВТОМАТИЧЕСКИЙ СТАРТ ПОСЛЕ ВЫБОРА УРОВНЯ ====================
+document.addEventListener('DOMContentLoaded', () => {
+  // Добавляем кнопку "Начать игру" после выбора уровня
+  const levelScreen = document.getElementById('screen-level');
+  const startBtn = document.createElement('button');
+  startBtn.textContent = '🎮 Начать игру!';
+  startBtn.style.marginTop = '20px';
+  startBtn.onclick = startGame;
+  levelScreen.appendChild(startBtn);
+});
+</script>
+</body>
+</html>
